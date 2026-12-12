@@ -3,11 +3,12 @@ const Product = require('../models/productModel');
 const User = require('../models/userModel'); // Add this line
 
 const authMiddleware = require('../middlewares/authMiddleware');
+const adminOnly = require('../middlewares/adminOnly');
 const cloudinary = require('../config/cloudinaryConfig');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
-
+const { reviewProduct } = require('../ai/review');
 const Notification = require('../models/notificationsModel');
 //add a new product
 router.post('/add-product',authMiddleware,async(req,res)=>{
@@ -28,7 +29,7 @@ router.post('/add-product',authMiddleware,async(req,res)=>{
             
               await newNotification.save()
             })
-
+            reviewProduct(newProduct._id).catch((err) => console.error('AI review failed:', err.message));
 
             res.send({
                 success: true,
@@ -126,7 +127,7 @@ router.put("/edit-product/:id", authMiddleware, async(req,res)=>{
 })
 
 //update product status
-router.put("/update-product-status/:id", authMiddleware, async(req, res) => {
+router.put("/update-product-status/:id", authMiddleware, adminOnly, async(req, res) => {
   try {
       const { id } = req.params;
       const { status } = req.body;

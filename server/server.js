@@ -6,9 +6,10 @@ dotenv.config();
 const app = express();
 app.use(express.json());
 
-// Database connection
 require('./config/dbConfig');
-
+require('./models/productModel')
+    .updateMany({ 'aiReview.status': 'running' }, { $set: { 'aiReview.status': 'failed', 'aiReview.error': 'Interrupted by restart' } })
+    .catch((err) => console.error('AI review sweep failed:', err.message));
 // Routes
 const usersRoute = require('./routes/usersRoute');
 const productsRoute = require('./routes/productsRoute');
@@ -19,7 +20,7 @@ app.use('/api/users', usersRoute);
 app.use('/api/products', productsRoute);
 app.use('/api/bids', bidsRoute);
 app.use('/api/notifications', notificationsRoute);
-
+app.use('/api/ai', require('./routes/aiRoute'));
 // Serve static files in production
 if (process.env.NODE_ENV === 'production') {
   app.use(express.static(path.join(__dirname, '../client/dist')));

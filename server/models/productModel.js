@@ -58,7 +58,21 @@ const productSchema = new mongoose.Schema({
         type: String,
         required: true,
         default: 'pending'
-    }
+    },
+    aiReview: {
+        status: { type: String, enum: ['pending', 'running', 'done', 'failed'], default: 'pending' },
+        decision: String,
+        riskScore: Number,
+        flags: [String],
+        reasons: [String],
+        extracted: { brand: String, condition: String },
+        suggestedCategory: String,
+        provider: String,
+        llmModel: String,
+        promptVersion: String,
+        reviewedAt: Date,
+        error: String
+    },
 },{timestamps: true}
 )
 

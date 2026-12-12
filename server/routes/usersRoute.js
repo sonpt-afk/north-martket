@@ -3,6 +3,7 @@ const User = require('../models/userModel');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const authMiddleware  = require('../middlewares/authMiddleware');
+const adminOnly = require('../middlewares/adminOnly');
 
 //new user registration
 router.post('/register',async(req,res) =>{
@@ -89,7 +90,7 @@ router.get('/get-current-user',authMiddleware, async(req,res) =>{
 })
 
 //get all users
-router.get('/get-users',authMiddleware, async(req,res) =>{
+router.get('/get-users',authMiddleware, adminOnly, async(req,res) =>{
     try{
         const users = await User.find();
         res.send({
@@ -106,7 +107,7 @@ router.get('/get-users',authMiddleware, async(req,res) =>{
 })
 
 //update users status
-router.put('/update-user-status/:id',authMiddleware, async(req,res) =>{
+router.put('/update-user-status/:id',authMiddleware, adminOnly, async(req,res) =>{
     try{
         await User.findByIdAndUpdate(req.params.id, {status: req.body.status});
         res.send({
