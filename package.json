@@ -4,7 +4,9 @@
   "scripts": {
     "install-all": "npm install && cd client && npm install --legacy-peer-deps",
     "build": "cd client && npm install --legacy-peer-deps && npm run build",
-    "start": "node server/server.js"
+    "start": "node server/server.js",
+    "server": "node server/server.js",
+    "dev": "node --watch server/server.js"
   },
   "dependencies": {
     "bcryptjs": "2.4.3",

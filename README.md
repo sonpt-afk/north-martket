@@ -60,12 +60,8 @@ cd northside-mp
 2. Install dependencies:
 
 ```bash
-# Install backend dependencies
-npm install
-
-# Install frontend dependencies
-cd client
-npm install
+# Install backend + frontend dependencies (from root directory)
+npm run install-all
 ```
 
 3. Create
@@ -75,8 +71,8 @@ npm install
 file in root directory:
 
 ```env
-mongo_url=your_mongodb_url
-jwt_secret=your_jwt_secret
+MONGO_URL=your_mongodb_url
+JWT_SECRET=your_jwt_secret
 cloud_name=your_cloudinary_name
 cloud_api_key=your_cloudinary_key
 cloud_api_secret=your_cloudinary_secret
@@ -85,12 +81,17 @@ cloud_api_secret=your_cloudinary_secret
 4. Start the development servers:
 
 ```bash
-# Start backend (from root directory)
-npm run server
+# Start backend (from root directory, API on http://localhost:5000)
+npm run dev      # auto-restarts on file changes (node --watch)
+npm run server   # plain start, same as `npm start`
 
-# Start frontend (from client directory)
-npm run dev
+# Start frontend (in a second terminal, from client directory)
+cd client
+npm run dev      # http://localhost:5173, proxies /api to :5000
 ```
+
+Note: there is no `package.json` in `server/`; always run backend commands from the root directory.
+The server exits on startup if `MONGO_URL` is missing or unreachable. See `.env.example` for all variables.
 
 ## 🌟 Project Structure
 
