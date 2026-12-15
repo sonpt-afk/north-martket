@@ -1,9 +1,26 @@
-import { Button, message, Table } from 'antd'
+import { Button, message, Table, Tooltip, Tag } from 'antd'
 import React, { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { SetLoader } from '../../redux/loadersSlice'
 import { GetProduct, UpdateProductStatus } from '../../apicalls/products'
 import moment from 'moment'
+import { RunAiReview } from '../../apicalls/ai'
+import { Product } from '../../types/product'
+
+const FLAG_LABELS: Record<string, string> = {
+  scam_payment: 'Suspected scam payment',
+  prohibited_item: 'Prohibited item',
+  contact_info: 'Contains contact info (phone/email)',
+  misleading_price: 'Misleading price',
+  spam: 'Spam',
+  low_quality: 'Low-quality listing'
+}
+
+const DECISION_LABELS: Record<string, string> = {
+  approve: 'Approve',
+  reject: 'Reject',
+  needs_human: 'Needs human review'
+}
 
 const Products = () => {
   const [showProductForm, setShowProductForm] = useState(false)
@@ -23,6 +40,14 @@ const Products = () => {
       dispatch(SetLoader(false))
       message.error((error as Error)?.message)
     }
+  }
+
+  const onRerun = async (id: string) => {
+    dispatch(SetLoader(true))
+    const response = await RunAiReview(id)
+    dispatch(SetLoader(false))
+    if (response.success) getData()
+    else message.error(response.message)
   }
 
   const onStatusUpdate = async (id: string, status: string) => {
@@ -65,6 +90,37 @@ const Products = () => {
       align: 'center',
       render: (text, record) => {
         return record?.status.toUpperCase()
+      }
+    },
+    {
+      title: 'AI review result',
+      dataIndex: 'aiReview',
+      align: 'center',
+      render: (_: unknown, record: Product) => {
+        const r = record.aiReview
+        if (!r || r.status !== 'done') {
+          return (
+            <span className='underline cursor-pointer' onClick={() => onRerun(record._id!)}>
+              {r?.status === 'running' ? 'Reviewing...' : 'Run AI review'}
+            </span>
+          )
+        }
+        const color = r.decision === 'approve' ? 'green' : r.decision === 'reject' ? 'red' : 'orange'
+        const target = r.decision === 'approve' ? 'approved' : r.decision === 'reject' ? 'rejected' : null
+        return (
+          <div className='flex flex-col items-center gap-1'>
+            <Tooltip title={[...(r.reasons ?? []), ...(r.flags ?? []).map((f) => FLAG_LABELS[f] ?? f)].join(' • ')}>
+              <Tag color={color}>
+                {DECISION_LABELS[r.decision ?? ''] ?? r.decision} · risk {r.riskScore}
+              </Tag>
+            </Tooltip>
+            {target && record.status === 'pending' && (
+              <span className='underline cursor-pointer' onClick={() => onStatusUpdate(record._id!, target)}>
+                Apply AI suggestion
+              </span>
+            )}
+          </div>
+        )
       }
     },
     {
