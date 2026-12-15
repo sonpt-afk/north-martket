@@ -17,17 +17,21 @@ router.post('/add-product',authMiddleware,async(req,res)=>{
             await newProduct.save()
 
             //send noti to admin
+            const seller = await User.findById(req.user._id).select('name').catch(() => null)
             const admins = await User.find({role: 'admin'})
-            admins.forEach(async (admin) =>{
-              const newNotification = new Notification({
-                user: admin._id,
-                message: `New product added by ${req.user.name}`,
-                onClick: `/admin`,
-                title: 'New Product',
-                read: false
-              })
-            
-              await newNotification.save()
+            const results = await Promise.allSettled(
+              admins.map((admin) =>
+                new Notification({
+                  user: admin._id,
+                  message: `New product added by ${seller?.name ?? 'unknown user'}`,
+                  onClick: `/admin`,
+                  title: 'New Product',
+                  read: false
+                }).save()
+              )
+            )
+            results.forEach((r) => {
+              if (r.status === 'rejected') console.error('Notification save failed:', r.reason?.message)
             })
             reviewProduct(newProduct._id).catch((err) => console.error('AI review failed:', err.message));
 
